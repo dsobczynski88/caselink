@@ -1,0 +1,176 @@
+# Domain glossary for BM25 (and optional query/index enrichment).
+# All terms below are fictional and belong to the made-up ParkSmart parking system.
+#
+# Semantics (the loader must implement these):
+#   - Expand, never replace: original tokens are always kept. When any alias matches, the
+#     `canonical` token is ADDED to the token list (at most once per concept per text).
+#   - `expansion` is plain text for the semantic side / query rewriting. It is never substituted
+#     into the stored text.
+#   - Every alias `pattern` is a regex fragment. The loader wraps it with
+#     (?<![A-Za-z0-9])(?:PATTERN)(?![A-Za-z0-9]) so matches cannot start or end inside a word
+#     (BDU10H is not BDU10 + H, PROBDU10 does not match).
+#   - `case_sensitive` defaults to false. It is true for short acronyms that collide with
+#     ordinary words or abbreviations (PG = Pennsylvania-style state codes, PS, ...).
+#   - Matching is done on the original text, directly per alias, so firing does not depend on
+#     the order in which concepts are processed. Within one text, try longer patterns first and
+#     de-duplicate the emitted canonical tokens.
+#   - `confirmed: false` means the expansion is a guess from usage, not verified.
+
+concepts:
+  parking_guidance:
+    canonical: parking_guidance
+    expansion: parking guidance
+    confirmed: true
+    aliases:
+      - {pattern: "parking[\\s-]?guidance", case_sensitive: false}
+      # Only the subject-prefix style "PG - ..." or "PG/PS - ..."; avoids "PG" = a state/region code.
+      - {pattern: "PG(?=\\s*[-/])", case_sensitive: true}
+
+  occupancy_sensing_system:
+    canonical: occupancy_sensing_system
+    expansion: occupancy sensing system
+    confirmed: true
+    aliases:
+      - {pattern: "OSS", case_sensitive: true}
+      - {pattern: "occupancy[\\s-]?sensing(?:\\s+system)?", case_sensitive: false}
+
+  oss_connector:
+    canonical: oss_connector
+    expansion: occupancy sensing system connector
+    confirmed: true
+    aliases:
+      - {pattern: "OSS\\s+connector", case_sensitive: false}
+      - {pattern: "occupancy\\s+sensing\\s+system\\s+connector", case_sensitive: false}
+
+  parksmart:
+    canonical: parksmart
+    expansion: parksmart
+    confirmed: false   # PSM = ParkSmart is inferred from usage
+    aliases:
+      - {pattern: "parksmart", case_sensitive: false}
+      - {pattern: "PSM", case_sensitive: true}
+      - {pattern: "PS", case_sensitive: true}
+
+  ps_setup_tool:
+    canonical: ps_setup_tool
+    expansion: parksmart setup tool
+    confirmed: true
+    aliases:
+      # Also matches the long form "PARKSMART ( PS ) SETUP TOOL".
+      - {pattern: "parksmart\\s*(?:\\(\\s*PS\\s*\\)\\s*)?setup\\s+tool", case_sensitive: false}
+      - {pattern: "(?:PSM|PS)\\s+setup\\s+tool", case_sensitive: false}
+
+  garage_console:
+    canonical: garage_console
+    expansion: garage console
+    confirmed: true
+    aliases:
+      - {pattern: "garage\\s+console", case_sensitive: false}
+
+  gate_master:
+    canonical: gate_master
+    expansion: gate master
+    confirmed: true
+    aliases:
+      - {pattern: "gate\\s+master", case_sensitive: false}
+
+  exit_counting:
+    canonical: exit_counting
+    expansion: exit counting
+    confirmed: true
+    aliases:
+      - {pattern: "exit\\s+counting", case_sensitive: false}
+
+  entry_counting:
+    canonical: entry_counting
+    expansion: entry counting
+    confirmed: true
+    aliases:
+      - {pattern: "entry\\s+counting", case_sensitive: false}
+
+  power_over_ethernet:
+    canonical: power_over_ethernet
+    expansion: power over ethernet
+    confirmed: true
+    aliases:
+      - {pattern: "power[\\s-]over[\\s-]ethernet", case_sensitive: false}
+      - {pattern: "P[Oo]E", case_sensitive: true}
+
+  next_generation_guidance:
+    canonical: next_generation_guidance
+    expansion: next-generation parking guidance
+    confirmed: false   # NGG / NGGPRO are guesses; review before keeping
+    aliases:
+      - {pattern: "next[\\s-]gen(?:eration)?\\s+guidance", case_sensitive: false}
+      - {pattern: "NGG(?:PRO)?", case_sensitive: true}
+      - {pattern: "NXG", case_sensitive: true}
+
+  field_service_engineer:
+    canonical: field_service_engineer
+    expansion: field service engineer
+    confirmed: false
+    aliases:
+      - {pattern: "FSE", case_sensitive: true}
+      - {pattern: "field\\s+service\\s+engineer", case_sensitive: false}
+
+  spotwatch:
+    canonical: spotwatch
+    expansion: spotwatch third-party legacy occupancy vendor
+    confirmed: false
+    aliases:
+      - {pattern: "spotwatch", case_sensitive: false}
+
+  bams:
+    canonical: bams
+    expansion: barrier alarm and management server
+    confirmed: false
+    aliases:
+      - {pattern: "BAMS", case_sensitive: true}
+
+  lotview_dashboard:
+    canonical: lotview_dashboard
+    expansion: lotview driver dashboard
+    confirmed: true
+    aliases:
+      - {pattern: "lotview\\s+dashboard", case_sensitive: false}
+      # Capitalized/uppercase only, so "a lot view from the roof" style text does not fire.
+      - {pattern: "LotView|LOTVIEW", case_sensitive: true}
+
+  enterprise_setup_tool:
+    canonical: enterprise_setup_tool
+    expansion: enterprise setup tool
+    confirmed: false   # expansion of EST is a guess
+    aliases:
+      - {pattern: "EST", case_sensitive: true}
+      - {pattern: "enterprise\\s+setup\\s+tool", case_sensitive: false}
+
+  bay_display_unit:
+    canonical: bay_display_unit
+    expansion: bay display unit
+    confirmed: false
+    aliases:
+      - {pattern: "bay\\s+display\\s+unit", case_sensitive: false}
+      - {pattern: "BDU(?:[\\s-]?(?:5|7|10)H?)?", case_sensitive: true}
+
+  bay_display_unit_10h:
+    canonical: bay_display_unit_10h
+    expansion: bay display unit 10H
+    confirmed: false
+    aliases:
+      - {pattern: "BDU[\\s-]?10H", case_sensitive: true}
+
+  bay_control_board:
+    canonical: bay_control_board
+    expansion: bay control board
+    confirmed: false
+    aliases:
+      - {pattern: "BCB[23]?", case_sensitive: true}
+      - {pattern: "bay\\s+control\\s+board", case_sensitive: false}
+
+  magnetometer_module:
+    canonical: magnetometer_module
+    expansion: magnetometer sensing module
+    confirmed: true
+    aliases:
+      - {pattern: "MGM[13]001", case_sensitive: true}
+      - {pattern: "magnetometer\\s+(?:sensing\\s+)?module", case_sensitive: false}
